@@ -1,0 +1,48 @@
+import logging
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from config import settings
+from database import users_collection
+from routers import auth, interview, roles
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+    datefmt="%H:%M:%S",
+)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    await users_collection.create_index("email", unique=True)
+    yield
+
+
+app = FastAPI(lifespan=lifespan)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[settings.cors_origin],
+    allow_methods=["GET", "POST"],
+    allow_headers=["*"],
+)
+
+app.include_router(roles.router)
+app.include_router(auth.router)
+app.include_router(interview.router)
+
+
+@app.get("/")
+async def root():
+    return {"message": "Hello World"}
+
+
+def main():
+    print("Hello from backend!")
+
+
+if __name__ == "__main__":
+    main()

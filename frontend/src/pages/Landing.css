@@ -1,0 +1,245 @@
+.landing-page {
+  min-height: 100svh;
+  background: var(--bg);
+}
+
+.landing-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 40px;
+  border-bottom: 1px solid var(--border);
+
+  @media (max-width: 640px) {
+    padding: 18px 20px;
+  }
+}
+
+.brand {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-h);
+  letter-spacing: -0.3px;
+}
+
+.topbar-user {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.topbar-user-name {
+  font-size: 14px;
+  color: var(--text);
+
+  @media (max-width: 480px) {
+    display: none;
+  }
+}
+
+.logout-btn {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text-h);
+  font-size: 13.5px;
+  font-weight: 500;
+  font-family: var(--sans);
+  cursor: pointer;
+  transition: border-color 0.2s, box-shadow 0.2s;
+
+  &:hover {
+    box-shadow: var(--shadow);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+.landing-main {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 48px 40px 64px;
+  box-sizing: border-box;
+
+  @media (max-width: 640px) {
+    padding: 32px 20px 48px;
+  }
+}
+
+.landing-intro {
+  text-align: center;
+  max-width: 560px;
+  margin: 0 auto 40px;
+}
+
+.landing-intro h1 {
+  font-size: 34px;
+  margin: 0 0 12px;
+  letter-spacing: -0.6px;
+  color: var(--text-h);
+
+  @media (max-width: 640px) {
+    font-size: 26px;
+  }
+}
+
+.landing-intro p {
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1.6;
+  margin: 0;
+}
+
+.landing-status {
+  text-align: center;
+  color: var(--text);
+  font-size: 15px;
+  margin: 40px 0;
+}
+
+.landing-status-error {
+  color: #e5484d;
+}
+
+.role-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+
+  @media (max-width: 920px) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  @media (max-width: 600px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.role-card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg);
+  padding: 24px;
+  box-sizing: border-box;
+  transition: box-shadow 0.2s, border-color 0.2s;
+
+  &:hover {
+    box-shadow: var(--shadow);
+    border-color: var(--accent-border);
+  }
+}
+
+.role-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.role-icon {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: var(--accent-bg);
+  color: var(--accent);
+  flex-shrink: 0;
+
+  svg {
+    width: 22px;
+    height: 22px;
+  }
+}
+
+.role-level {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--code-bg);
+  border-radius: 999px;
+  padding: 4px 10px;
+  white-space: nowrap;
+}
+
+.role-card h2 {
+  font-size: 18px;
+  margin: 0 0 8px;
+  color: var(--text-h);
+  letter-spacing: -0.2px;
+}
+
+.role-description {
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--text);
+  margin: 0 0 16px;
+  flex-grow: 1;
+}
+
+.role-skills {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0;
+  margin: 0 0 20px;
+}
+
+.role-skills li {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--accent);
+  background: var(--accent-bg);
+  border-radius: 6px;
+  padding: 4px 9px;
+}
+
+.role-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+}
+
+.role-duration {
+  font-size: 13px;
+  color: var(--text);
+}
+
+.start-btn {
+  min-height: 40px;
+  padding: 0 18px;
+  border: none;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: var(--sans);
+  cursor: pointer;
+  transition: opacity 0.2s;
+
+  &:hover {
+    opacity: 0.92;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .role-card,
+  .start-btn {
+    transition: none;
+  }
+}

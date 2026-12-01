@@ -1,0 +1,156 @@
+import { useState } from 'react'
+import { useNavigate, Link } from 'react-router-dom'
+import { useGoogleLogin } from '@react-oauth/google'
+import { login, loginWithGoogle } from '../api/auth.js'
+import { useAuth } from '../auth/AuthContext.jsx'
+import GoogleIcon from '../components/GoogleIcon.jsx'
+import './Login.css'
+
+export default function Login() {
+  const navigate = useNavigate()
+  const { login: setSession } = useAuth()
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false)
+  const [error, setError] = useState('')
+
+  async function handleSubmit(e) {
+    e.preventDefault()
+    if (!email || !password) {
+      setError('Please enter your email and password.')
+      return
+    }
+    setError('')
+    setIsSubmitting(true)
+    try {
+      const data = await login({ email, password })
+      setSession(data.access_token, data.user)
+      navigate('/landing')
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  const googleLogin = useGoogleLogin({
+    onSuccess: async (tokenResponse) => {
+      setError('')
+      setIsGoogleLoading(true)
+      try {
+        const data = await loginWithGoogle(tokenResponse.access_token)
+        setSession(data.access_token, data.user)
+        navigate('/landing')
+      } catch (err) {
+        setError(err.message)
+      } finally {
+        setIsGoogleLoading(false)
+      }
+    },
+    onError: () => {
+      setError('Google sign-in failed. Please try again.')
+      setIsGoogleLoading(false)
+    },
+  })
+
+  return (
+    <main className="login-page">
+      <div className="login-card">
+        <div className="login-header">
+          <h1>Welcome back</h1>
+          <p>Sign in to continue to InterviewAI</p>
+        </div>
+
+        <button
+          type="button"
+          className="google-btn"
+          onClick={() => {
+            setIsGoogleLoading(true)
+            googleLogin()
+          }}
+          disabled={isGoogleLoading}
+        >
+          <GoogleIcon />
+          {isGoogleLoading ? 'Signing in…' : 'Continue with Google'}
+        </button>
+
+        <div className="divider">
+          <span>or continue with email</span>
+        </div>
+
+        <form className="login-form" onSubmit={handleSubmit} noValidate>
+          <div className="field">
+            <label htmlFor="email">Email</label>
+            <input
+              id="email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              placeholder="you@example.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </div>
+
+          <div className="field">
+            <div className="field-label-row">
+              <label htmlFor="password">Password</label>
+              <a href="#forgot-password" className="forgot-link">
+                Forgot password?
+              </a>
+            </div>
+            <div className="password-input">
+              <input
+                id="password"
+                name="password"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="current-password"
+                placeholder="Enter your password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+              <button
+                type="button"
+                className="toggle-password"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+              >
+                {showPassword ? (
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      fill="currentColor"
+                      d="M12 6c-5 0-9.27 3.11-11 7.5 1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5C21.27 9.11 17 6 12 6zm0 12.5a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-8a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"
+                    />
+                  </svg>
+                ) : (
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      fill="currentColor"
+                      d="M3.28 2.22 2.22 3.28l3.1 3.1C3.6 7.94 2.08 9.88 1 12.25c1.73 4.39 6 7.5 11 7.5 1.9 0 3.68-.42 5.24-1.17l3.48 3.48 1.06-1.06L3.28 2.22zM12 17.5c-4 0-7.51-2.3-9.17-5.75.9-1.84 2.27-3.36 3.95-4.4l2.26 2.26a5 5 0 0 0 6.85 6.85l1.73 1.73c-1.68.84-3.55 1.31-5.62 1.31zm.9-5.15-3.65-3.65A5 5 0 0 1 12.9 12.35zM21 12.25c-.6 1.52-1.5 2.87-2.62 3.98l-1.17-1.17c.9-.87 1.63-1.92 2.13-3.06-1.66-3.45-5.17-5.75-9.17-5.75-.61 0-1.21.06-1.79.16L7.03 5.07C8.6 4.57 10.25 4.25 12 4.25c5 0 9.27 3.11 11 7.5-.25.63-.55 1.23-.9 1.79z"
+                    />
+                  </svg>
+                )}
+              </button>
+            </div>
+          </div>
+
+          {error && (
+            <p className="form-error" role="alert">
+              {error}
+            </p>
+          )}
+
+          <button type="submit" className="submit-btn" disabled={isSubmitting}>
+            {isSubmitting ? 'Signing in…' : 'Sign in'}
+          </button>
+        </form>
+
+        <p className="signup-prompt">
+          Don&apos;t have an account? <Link to="/signup">Sign up</Link>
+        </p>
+      </div>
+    </main>
+  )
+}
