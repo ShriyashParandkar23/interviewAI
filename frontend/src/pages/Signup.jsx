@@ -161,7 +161,7 @@ export default function Signup() {
         </form>
 
         <p className="signup-prompt">
-          Already have an account? <Link to="/">Log in</Link>
+          Already have an account? <Link to="/login">Log in</Link>
         </p>
       </div>
     </main>

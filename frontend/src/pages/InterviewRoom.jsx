@@ -1,12 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate, useParams, Link } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import { fetchRole } from '../api/roles.js'
-import { streamInterviewResponse } from '../api/interview.js'
+import {
+  endInterview,
+  startInterview,
+  streamInterviewResponse,
+} from '../api/interview.js'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { useMediaStream } from '../hooks/useMediaStream.js'
 import { useSpeechTranscript } from '../hooks/useSpeechTranscript.js'
 import { useTextToSpeech } from '../hooks/useTextToSpeech.js'
 import VideoTile from '../components/VideoTile.jsx'
+import AiInterviewerTile from '../components/AiInterviewerTile.jsx'
 import ControlBar from '../components/ControlBar.jsx'
 import TranscriptPanel from '../components/TranscriptPanel.jsx'
 import './InterviewRoom.css'
@@ -19,6 +24,35 @@ function formatElapsed(totalSeconds) {
   return `${minutes}:${seconds}`
 }
 
+// Mirrors the backend's MAX_DURATION_MINUTES safety cap, purely for the
+// on-screen timer/progress bar — the server is the source of truth for when
+// the interview actually wraps up.
+const MAX_DURATION_SECONDS = 10 * 60
+
+const CONTROL_DELIM = '\n@@INTERVIEW_CTRL@@\n'
+const CUSTOM_ROLE_PREFIX = 'custom:'
+
+function parseCustomRoleTitle(roleId) {
+  if (!roleId.startsWith(CUSTOM_ROLE_PREFIX)) return null
+  try {
+    return decodeURIComponent(roleId.slice(CUSTOM_ROLE_PREFIX.length))
+  } catch {
+    return roleId.slice(CUSTOM_ROLE_PREFIX.length)
+  }
+}
+
+function splitControl(fullText) {
+  const idx = fullText.lastIndexOf(CONTROL_DELIM)
+  if (idx === -1) return [fullText, null]
+  const textPart = fullText.slice(0, idx)
+  const jsonPart = fullText.slice(idx + CONTROL_DELIM.length)
+  try {
+    return [textPart, JSON.parse(jsonPart)]
+  } catch {
+    return [textPart, null]
+  }
+}
+
 export default function InterviewRoom() {
   const { roleId } = useParams()
   const navigate = useNavigate()
@@ -28,6 +62,8 @@ export default function InterviewRoom() {
   const [elapsed, setElapsed] = useState(0)
   const [transcript, setTranscript] = useState([])
   const [aiTyping, setAiTyping] = useState(false)
+  const [interviewId, setInterviewId] = useState(null)
+  const [isInterviewOver, setIsInterviewOver] = useState(false)
 
   const historyRef = useRef([])
   const processedLineCountRef = useRef(0)
@@ -49,12 +85,17 @@ export default function InterviewRoom() {
 
   const { isSupported: transcriptSupported, lines, interim } =
     useSpeechTranscript(
-      mediaStatus === 'ready' && isMicOn && !aiSpeaking,
+      mediaStatus === 'ready' && isMicOn && !aiSpeaking && !isInterviewOver,
       user?.name ?? 'You',
       requestAiReply
     )
 
   useEffect(() => {
+    const customTitle = parseCustomRoleTitle(roleId)
+    if (customTitle) {
+      setRole({ id: roleId, title: customTitle, skills: [] })
+      return
+    }
     let cancelled = false
     fetchRole(roleId).then((data) => {
       if (!cancelled) setRole(data)
@@ -70,8 +111,9 @@ export default function InterviewRoom() {
     return () => clearInterval(interval)
   }, [mediaStatus])
 
-  async function requestAiReply(userMessage) {
-    if (!token || aiBusyRef.current) return
+  async function requestAiReply(userMessage, { isIntro = false, interviewIdOverride } = {}) {
+    const activeInterviewId = interviewIdOverride ?? interviewId
+    if (!token || !activeInterviewId || aiBusyRef.current) return
     aiBusyRef.current = true
     setAiTyping(true)
 
@@ -91,6 +133,8 @@ export default function InterviewRoom() {
       // reveal it in sync with the voice instead of racing ahead of it.
       await streamInterviewResponse({
         roleId,
+        interviewId: activeInterviewId,
+        isIntro,
         history: historyRef.current,
         message: userMessage,
         token,
@@ -99,22 +143,29 @@ export default function InterviewRoom() {
         },
       })
 
+      const [replyText, control] = splitControl(fullText)
+
       historyRef.current = [
         ...historyRef.current,
         { role: 'user', content: userMessage },
-        { role: 'assistant', content: fullText },
+        { role: 'assistant', content: replyText },
       ]
 
       setAiTyping(false)
       await new Promise((resolve) => {
-        speak(fullText, {
-          onBoundary: (charIndex) => setAiLine(fullText.slice(0, charIndex)),
+        speak(replyText, {
+          onBoundary: (charIndex) => setAiLine(replyText.slice(0, charIndex)),
           onEnd: () => {
-            setAiLine(fullText)
+            setAiLine(replyText)
             resolve()
           },
         })
       })
+
+      if (control?.complete) {
+        setIsInterviewOver(true)
+        navigate(`/interview/${activeInterviewId}/feedback`)
+      }
     } catch (err) {
       setAiLine(`Sorry, something went wrong: ${err.message}`)
     } finally {
@@ -123,14 +174,31 @@ export default function InterviewRoom() {
     }
   }
 
-  // Kick off the interview with an AI greeting once camera/mic are ready.
+  // Create the interview record, then kick off the AI greeting once
+  // camera/mic are ready.
   useEffect(() => {
     if (hasStartedRef.current) return
     if (mediaStatus !== 'ready' || !role || !token) return
     hasStartedRef.current = true
-    requestAiReply(
-      'Please greet the candidate briefly and ask your first interview question.'
-    )
+    ;(async () => {
+      try {
+        const { interview_id } = await startInterview(role.id, token)
+        setInterviewId(interview_id)
+        requestAiReply(
+          'Please greet the candidate briefly and ask your first interview question.',
+          { isIntro: true, interviewIdOverride: interview_id }
+        )
+      } catch (err) {
+        setTranscript((prev) => [
+          ...prev,
+          {
+            role: 'ai',
+            name: 'AI',
+            text: `Sorry, couldn't start the interview: ${err.message}`,
+          },
+        ])
+      }
+    })()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mediaStatus, role, token])
 
@@ -145,15 +213,33 @@ export default function InterviewRoom() {
     setTranscript((prev) => [...prev, ...newLines])
   }, [lines])
 
+  const remainingSeconds = Math.max(0, MAX_DURATION_SECONDS - elapsed)
+  const timerLevel =
+    remainingSeconds <= 30 ? 'danger' : remainingSeconds <= 120 ? 'warn' : 'normal'
+  const aiStatus = aiTyping ? 'thinking' : aiSpeaking ? 'speaking' : 'listening'
+
   function handleEnd() {
     cancelSpeech()
+    setIsInterviewOver(true)
+    if (interviewId && token) {
+      endInterview(interviewId, token).catch(() => {})
+    }
     navigate('/landing')
   }
 
   return (
     <div className="interview-room">
+      {mediaStatus === 'ready' && (
+        <div className="room-progress" aria-hidden="true">
+          <div
+            className="room-progress-fill"
+            style={{ width: `${Math.min(100, (elapsed / MAX_DURATION_SECONDS) * 100)}%` }}
+          />
+        </div>
+      )}
+
       <header className="room-topbar">
-        <Link to="/landing" className="room-back">
+        <button type="button" className="room-back" onClick={handleEnd}>
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path
               fill="currentColor"
@@ -161,16 +247,17 @@ export default function InterviewRoom() {
             />
           </svg>
           Leave
-        </Link>
+        </button>
 
         <span className="room-title">
           {role ? `${role.title} Interview` : 'Interview'}
         </span>
 
         {mediaStatus === 'ready' && (
-          <span className="room-timer">
+          <span className={`room-timer room-timer-${timerLevel}`}>
             <span className="room-live-dot" aria-hidden="true" />
             {formatElapsed(elapsed)}
+            <span className="room-timer-max"> / 10:00</span>
           </span>
         )}
       </header>
@@ -193,12 +280,17 @@ export default function InterviewRoom() {
 
           {mediaStatus === 'ready' && (
             <>
-              <VideoTile
-                stream={stream}
-                isCameraOn={isCameraOn}
-                isMicOn={isMicOn}
-                name={user?.name}
-              />
+              <div className="meeting-grid">
+                <AiInterviewerTile roleTitle={role?.title} status={aiStatus} />
+                <div className="pip-tile">
+                  <VideoTile
+                    stream={stream}
+                    isCameraOn={isCameraOn}
+                    isMicOn={isMicOn}
+                    name={user?.name}
+                  />
+                </div>
+              </div>
               <ControlBar
                 isMicOn={isMicOn}
                 isCameraOn={isCameraOn}

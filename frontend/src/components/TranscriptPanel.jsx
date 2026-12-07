@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { getInitials } from './VideoTile.jsx'
 
 export default function TranscriptPanel({
   lines,
@@ -14,6 +15,34 @@ export default function TranscriptPanel({
       listRef.current.scrollTop = listRef.current.scrollHeight
     }
   }, [lines, interim])
+
+  function renderBubble(line, key, { isInterim = false, isPending = false } = {}) {
+    const isAi = line.role === 'ai'
+    return (
+      <div
+        key={key}
+        className={`transcript-bubble transcript-bubble-${line.role} ${
+          isInterim ? 'transcript-bubble-interim' : ''
+        }`}
+      >
+        <span className="transcript-avatar" aria-hidden="true">
+          {isAi ? 'AI' : getInitials(line.name)}
+        </span>
+        <div className="transcript-bubble-body">
+          <span className="transcript-speaker">{line.name}</span>
+          {isPending ? (
+            <span className="transcript-typing" aria-label="AI is typing">
+              <span />
+              <span />
+              <span />
+            </span>
+          ) : (
+            <p className="transcript-text">{line.text}</p>
+          )}
+        </div>
+      </div>
+    )
+  }
 
   return (
     <aside className="transcript-panel">
@@ -45,34 +74,10 @@ export default function TranscriptPanel({
           const isLast = i === lines.length - 1
           const isPendingAiLine =
             isLast && line.role === 'ai' && !line.text && isAiTyping
-
-          return (
-            <p
-              key={i}
-              className={`transcript-line transcript-line-${line.role}`}
-            >
-              <span className="transcript-speaker">{line.name}:</span>{' '}
-              {isPendingAiLine ? (
-                <span className="transcript-typing" aria-label="AI is typing">
-                  <span />
-                  <span />
-                  <span />
-                </span>
-              ) : (
-                line.text
-              )}
-            </p>
-          )
+          return renderBubble(line, i, { isPending: isPendingAiLine })
         })}
 
-        {interim && (
-          <p
-            className={`transcript-line transcript-interim transcript-line-${interim.role}`}
-          >
-            <span className="transcript-speaker">{interim.name}:</span>{' '}
-            {interim.text}
-          </p>
-        )}
+        {interim && renderBubble(interim, 'interim', { isInterim: true })}
       </div>
     </aside>
   )

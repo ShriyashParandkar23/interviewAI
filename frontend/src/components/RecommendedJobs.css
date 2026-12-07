@@ -1,0 +1,67 @@
+.recommended-jobs {
+  max-width: 1120px;
+  margin: 0 auto 48px;
+}
+
+.recommended-jobs h2 {
+  font-size: 22px;
+  margin: 0 0 6px;
+  letter-spacing: -0.3px;
+  color: var(--text-h);
+}
+
+.recommended-jobs-sub {
+  color: var(--text);
+  font-size: 14.5px;
+  margin: 0 0 20px;
+}
+
+.recommended-jobs-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 14px;
+}
+
+.recommended-job-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--code-bg);
+  padding: 18px;
+  box-sizing: border-box;
+}
+
+.recommended-job-card h3 {
+  font-size: 15.5px;
+  margin: 0 0 8px;
+  color: var(--text-h);
+  letter-spacing: -0.1px;
+}
+
+.recommended-job-card p {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--text);
+  margin: 0 0 14px;
+  flex-grow: 1;
+}
+
+.recommended-job-cta {
+  min-height: 36px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: var(--sans);
+  cursor: pointer;
+  transition: opacity 0.2s;
+
+  &:hover {
+    opacity: 0.92;
+  }
+}

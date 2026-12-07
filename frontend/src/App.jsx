@@ -1,17 +1,21 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { AuthProvider } from './auth/AuthContext.jsx'
 import ProtectedRoute from './auth/ProtectedRoute.jsx'
+import Home from './pages/Home.jsx'
 import Login from './pages/Login.jsx'
 import Signup from './pages/Signup.jsx'
 import Landing from './pages/Landing.jsx'
+import Profile from './pages/Profile.jsx'
 import InterviewRoom from './pages/InterviewRoom.jsx'
+import InterviewFeedback from './pages/InterviewFeedback.jsx'
 
 function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<Login />} />
+          <Route path="/" element={<Home />} />
+          <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
           <Route
             path="/landing"
@@ -22,10 +26,26 @@ function App() {
             }
           />
           <Route
+            path="/profile"
+            element={
+              <ProtectedRoute>
+                <Profile />
+              </ProtectedRoute>
+            }
+          />
+          <Route
             path="/interview/:roleId"
             element={
               <ProtectedRoute>
                 <InterviewRoom />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/interview/:interviewId/feedback"
+            element={
+              <ProtectedRoute>
+                <InterviewFeedback />
               </ProtectedRoute>
             }
           />

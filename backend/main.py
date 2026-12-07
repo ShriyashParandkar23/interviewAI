@@ -5,8 +5,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from config import settings
-from database import users_collection
-from routers import auth, interview, roles
+from database import interviews_collection, users_collection
+from routers import auth, interview, jobs, resume, roles
 
 logging.basicConfig(
     level=logging.INFO,
@@ -18,6 +18,7 @@ logging.basicConfig(
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await users_collection.create_index("email", unique=True)
+    await interviews_collection.create_index("user_id")
     yield
 
 
@@ -33,6 +34,8 @@ app.add_middleware(
 app.include_router(roles.router)
 app.include_router(auth.router)
 app.include_router(interview.router)
+app.include_router(resume.router)
+app.include_router(jobs.router)
 
 
 @app.get("/")

@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, Link } from 'react-router-dom'
 import { fetchRoles } from '../api/roles.js'
 import { useAuth } from '../auth/AuthContext.jsx'
 import RoleIcon from '../components/RoleIcon.jsx'
+import ResumePrompt from '../components/ResumePrompt.jsx'
+import RecommendedJobs from '../components/RecommendedJobs.jsx'
 import './Landing.css'
 
 export default function Landing() {
@@ -10,6 +12,15 @@ export default function Landing() {
   const { user, logout } = useAuth()
   const [roles, setRoles] = useState([])
   const [status, setStatus] = useState('loading')
+  const [showResumePrompt, setShowResumePrompt] = useState(false)
+
+  useEffect(() => {
+    if (!user) return
+    const key = `resume_prompt_shown_${user.id}`
+    if (sessionStorage.getItem(key)) return
+    sessionStorage.setItem(key, '1')
+    setShowResumePrompt(true)
+  }, [user])
 
   useEffect(() => {
     let cancelled = false
@@ -36,6 +47,9 @@ export default function Landing() {
         <span className="brand">InterviewAI</span>
         <div className="topbar-user">
           {user && <span className="topbar-user-name">{user.name}</span>}
+          <Link to="/profile" className="logout-btn">
+            Profile
+          </Link>
           <button
             type="button"
             className="logout-btn"
@@ -57,6 +71,8 @@ export default function Landing() {
             interviewer tailored to that role.
           </p>
         </div>
+
+        <RecommendedJobs />
 
         {status === 'loading' && (
           <p className="landing-status">Loading roles…</p>
@@ -104,6 +120,10 @@ export default function Landing() {
           </div>
         )}
       </main>
+
+      {showResumePrompt && (
+        <ResumePrompt onClose={() => setShowResumePrompt(false)} />
+      )}
     </div>
   )
 }

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 
-function getInitials(name) {
+export function getInitials(name) {
   if (!name) return '?'
   return name
     .trim()
