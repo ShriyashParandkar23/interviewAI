@@ -2,7 +2,22 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { fetchInterview } from '../api/interview.js'
 import { useAuth } from '../auth/AuthContext.jsx'
+import '../mono-ui.css'
 import './InterviewFeedback.css'
+
+function BrandMark() {
+  return (
+    <svg className="mono-brand-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+      <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="1.6" />
+      <path
+        d="M7.5 10v4M12 7v10M16.5 10v4"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+    </svg>
+  )
+}
 
 function formatDate(isoString) {
   return new Date(isoString).toLocaleString(undefined, {
@@ -106,13 +121,14 @@ export default function InterviewFeedback() {
   const comms = interview?.communication
 
   return (
-    <div className="feedback-page">
-      <header className="landing-topbar feedback-no-print">
-        <Link to="/landing" className="brand">
-          InterviewAI
+    <div className="feedback-page mono-page">
+      <header className="mono-topbar feedback-no-print">
+        <Link to="/landing" className="mono-brand">
+          <BrandMark />
+          INTERVIEWAI
         </Link>
-        <div className="topbar-user">
-          <Link to="/profile" className="logout-btn">
+        <div className="mono-topbar-user">
+          <Link to="/profile" className="mono-topbar-link">
             All interviews
           </Link>
         </div>
@@ -132,13 +148,21 @@ export default function InterviewFeedback() {
             </p>
 
             {/* 1. Interview Overview */}
-            <section className="feedback-card" id="overview">
+            <section className="feedback-card mono-card" id="overview">
               <div className="feedback-overview-top">
                 <div>
                   <p className="feedback-eyebrow">Interview overview</p>
                   <h1>{interview.role_title}</h1>
                 </div>
-                <span className={`feedback-status-badge status-${interview.status}`}>
+                <span
+                  className={`mono-badge ${
+                    interview.status === 'completed'
+                      ? 'mono-badge-good'
+                      : interview.status === 'abandoned'
+                        ? 'mono-badge-warn'
+                        : 'mono-badge-neutral'
+                  }`}
+                >
                   {statusLabel(interview.status)}
                 </span>
               </div>
@@ -182,7 +206,7 @@ export default function InterviewFeedback() {
             {feedback ? (
               <>
                 {/* 2. Overall Performance */}
-                <section className="feedback-card" id="performance">
+                <section className="feedback-card mono-card" id="performance">
                   <h2>Overall performance</h2>
                   <div className="score-bar-list">
                     {Object.entries(CATEGORY_LABELS).map(([key, label]) => (
@@ -196,14 +220,14 @@ export default function InterviewFeedback() {
                 </section>
 
                 {/* 3. AI-Generated Interview Summary */}
-                <section className="feedback-card" id="summary">
+                <section className="feedback-card mono-card" id="summary">
                   <h2>AI-generated interview summary</h2>
                   <p className="feedback-summary">{feedback.summary}</p>
                 </section>
 
                 {/* 4 & 5. Strengths / Areas for Improvement */}
                 <div className="feedback-columns">
-                  <section className="feedback-card" id="strengths">
+                  <section className="feedback-card mono-card" id="strengths">
                     <h2>Strengths</h2>
                     {feedback.strengths.length > 0 ? (
                       <ul className="feedback-list feedback-list-strength">
@@ -216,7 +240,7 @@ export default function InterviewFeedback() {
                     )}
                   </section>
 
-                  <section className="feedback-card" id="improvements">
+                  <section className="feedback-card mono-card" id="improvements">
                     <h2>Areas for improvement</h2>
                     {feedback.weaknesses.length > 0 ? (
                       <ul className="feedback-list feedback-list-weakness">
@@ -231,7 +255,7 @@ export default function InterviewFeedback() {
                 </div>
 
                 {/* 6. Question-by-Question Analysis */}
-                <section className="feedback-card" id="question-analysis">
+                <section className="feedback-card mono-card" id="question-analysis">
                   <h2>Question-by-question analysis</h2>
                   <ol className="qa-list">
                     {feedback.question_analysis.map((qa, i) => (
@@ -268,7 +292,7 @@ export default function InterviewFeedback() {
 
                 {/* 7. Communication Analytics */}
                 {comms && (
-                  <section className="feedback-card" id="communication">
+                  <section className="feedback-card mono-card" id="communication">
                     <h2>Communication analytics</h2>
                     <div className="comms-grid">
                       <div className="comms-stat">
@@ -305,12 +329,12 @@ export default function InterviewFeedback() {
                 )}
 
                 {/* 8. Recommended Learning Topics */}
-                <section className="feedback-card" id="learning-topics" ref={learningRef}>
+                <section className="feedback-card mono-card" id="learning-topics" ref={learningRef}>
                   <h2>Recommended learning topics</h2>
                   {feedback.learning_topics.length > 0 ? (
                     <ul className="topic-chip-list">
                       {feedback.learning_topics.map((topic, i) => (
-                        <li key={i} className="topic-chip">
+                        <li key={i} className="mono-chip topic-chip">
                           {topic}
                         </li>
                       ))}
@@ -321,7 +345,7 @@ export default function InterviewFeedback() {
                 </section>
 
                 {/* 9. Final Recommendation */}
-                <section className="feedback-card feedback-recommendation-card" id="recommendation">
+                <section className="feedback-card mono-card feedback-recommendation-card" id="recommendation">
                   <h2>Final recommendation</h2>
                   <div className="recommendation-grid">
                     <div className="recommendation-item">
@@ -343,7 +367,7 @@ export default function InterviewFeedback() {
                 </section>
               </>
             ) : (
-              <section className="feedback-card">
+              <section className="feedback-card mono-card">
                 <p className="feedback-empty">
                   {interview.status === 'completed'
                     ? "Feedback couldn't be generated for this interview."
@@ -352,10 +376,10 @@ export default function InterviewFeedback() {
               </section>
             )}
 
-            <section className="feedback-card feedback-no-print" ref={transcriptRef}>
+            <section className="feedback-card mono-card feedback-no-print" ref={transcriptRef}>
               <button
                 type="button"
-                className="feedback-transcript-toggle"
+                className="mono-pill mono-pill-dark feedback-transcript-toggle"
                 onClick={() => setShowTranscript((v) => !v)}
               >
                 {showTranscript ? 'Hide transcript' : 'View full transcript'}
@@ -379,28 +403,28 @@ export default function InterviewFeedback() {
             <div className="feedback-actions feedback-no-print">
               <button
                 type="button"
-                className="feedback-btn-primary"
+                className="mono-pill mono-pill-light feedback-btn-primary"
                 onClick={() => navigate(`/interview/${interview.role_id}`)}
               >
                 Retake interview
               </button>
               <button
                 type="button"
-                className="feedback-btn-ghost"
+                className="mono-pill mono-pill-dark feedback-btn-ghost"
                 onClick={() => window.print()}
               >
                 Download report (PDF)
               </button>
               <button
                 type="button"
-                className="feedback-btn-ghost"
+                className="mono-pill mono-pill-dark feedback-btn-ghost"
                 onClick={() => scrollTo(transcriptRef, true)}
               >
                 View interview transcript
               </button>
               <button
                 type="button"
-                className="feedback-btn-ghost"
+                className="mono-pill mono-pill-dark feedback-btn-ghost"
                 onClick={() => scrollTo(learningRef, false)}
               >
                 Practise weak areas

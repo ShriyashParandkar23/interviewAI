@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { fetchJobRecommendations } from '../api/jobs.js'
 import { useAuth } from '../auth/AuthContext.jsx'
+import '../mono-ui.css'
 import './RecommendedJobs.css'
 
 export default function RecommendedJobs() {
@@ -54,12 +55,12 @@ export default function RecommendedJobs() {
       {status === 'ready' && (
         <div className="recommended-jobs-grid">
           {jobs.map((job) => (
-            <article key={job.title} className="recommended-job-card">
+            <article key={job.title} className="recommended-job-card mono-card">
               <h3>{job.title}</h3>
               <p>{job.match_reason}</p>
               <button
                 type="button"
-                className="recommended-job-cta"
+                className="mono-pill mono-pill-dark recommended-job-cta"
                 onClick={() =>
                   navigate(
                     `/interview/${

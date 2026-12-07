@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { uploadResume } from '../api/resume.js'
 import { useAuth } from '../auth/AuthContext.jsx'
+import '../mono-ui.css'
 import './ResumePrompt.css'
 
 const ACCEPT = '.pdf,.doc,.docx'

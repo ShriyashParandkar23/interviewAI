@@ -1,0 +1,351 @@
+@import './fonts.css';
+
+/* ==========================================================================
+   Shared dark "mono" design system — used by every inner page (Landing,
+   Profile, InterviewFeedback, RecommendedJobs, ResumePrompt) so they match
+   the Home / Login look without each page re-declaring the same tokens.
+   ========================================================================== */
+
+.mono-page {
+  --sans: 'Geist', 'Geist Fallback', Arial, Helvetica, sans-serif;
+  --mono: 'Geist Mono', 'Geist Mono Fallback', ui-monospace, Menlo, monospace;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --line: rgba(255, 255, 255, 0.1);
+  --line-strong: rgba(255, 255, 255, 0.2);
+  --surface: rgba(255, 255, 255, 0.02);
+  --surface-hover: rgba(255, 255, 255, 0.04);
+  --radius: 6px;
+
+  --off: #f8f8f8;
+  --dim: rgba(255, 255, 255, 0.5);
+  --dim-strong: rgba(255, 255, 255, 0.7);
+  --faint: rgba(255, 255, 255, 0.35);
+
+  --good: #34d399;
+  --info: #60a5fa;
+  --warn: #fbbf24;
+  --bad: #f87171;
+
+  min-height: 100svh;
+  background: #000;
+  color: var(--off);
+  font-family: var(--sans);
+}
+
+.mono-page * {
+  box-sizing: border-box;
+}
+
+.mono-page h1,
+.mono-page h2,
+.mono-page h3 {
+  font-family: var(--sans);
+  font-weight: 400;
+  color: #fff;
+  margin: 0;
+}
+
+.mono-page p {
+  margin: 0;
+}
+
+/* ------------------------------------------------------------ Topbar ---- */
+.mono-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 40px;
+  border-bottom: 1px solid var(--line);
+
+  @media (max-width: 640px) {
+    padding: 16px 20px;
+  }
+}
+
+.mono-topbar .mono-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--mono);
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: #fff;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+.mono-brand-mark {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.mono-topbar-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mono-topbar-user-name {
+  font-size: 13.5px;
+  color: var(--dim);
+
+  @media (max-width: 480px) {
+    display: none;
+  }
+}
+
+.mono-topbar-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 2px;
+  background: transparent;
+  color: #fff;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 200ms var(--ease), border-color 200ms var(--ease);
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: var(--line-strong);
+  }
+  &:focus-visible {
+    outline: 1px solid #fff;
+    outline-offset: 2px;
+  }
+}
+
+/* ----------------------------------------------------------- Buttons ---- */
+.mono-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 18px;
+  border: 1px solid #fff;
+  border-radius: 2px;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 200ms var(--ease), border-color 200ms var(--ease), opacity 200ms var(--ease);
+}
+
+.mono-pill-light {
+  background: #fff;
+  color: #000;
+
+  &:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.9);
+  }
+}
+
+.mono-pill-dark {
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  border-color: var(--line-strong);
+
+  &:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.12);
+  }
+}
+
+.mono-pill-danger {
+  background: transparent;
+  color: var(--bad);
+  border-color: rgba(248, 113, 113, 0.4);
+
+  &:hover:not(:disabled) {
+    background: rgba(248, 113, 113, 0.1);
+  }
+}
+
+.mono-pill:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.mono-pill:focus-visible {
+  outline: 1px solid #fff;
+  outline-offset: 2px;
+}
+
+/* -------------------------------------------------------------- Cards --- */
+.mono-card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 26px;
+  transition: border-color 300ms var(--ease), background 300ms var(--ease);
+}
+
+.mono-card h2 {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.85);
+  margin: 0 0 18px;
+}
+
+/* --------------------------------------------------------------- Misc --- */
+.mono-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  color: var(--dim-strong);
+}
+
+.mono-label::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--dim-strong);
+  flex-shrink: 0;
+}
+
+.mono-dim {
+  color: var(--dim);
+}
+
+.mono-empty {
+  color: var(--dim);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.mono-divider-h {
+  border: none;
+  border-top: 1px solid var(--line);
+  margin: 0;
+}
+
+/* status badges */
+.mono-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.mono-badge-good {
+  background: rgba(52, 211, 153, 0.12);
+  color: var(--good);
+}
+
+.mono-badge-warn {
+  background: rgba(251, 191, 36, 0.12);
+  color: var(--warn);
+}
+
+.mono-badge-neutral {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--dim-strong);
+}
+
+/* score-tier text/fill colors, shared by Landing/Profile/Feedback */
+.mono-tier-great {
+  color: var(--good);
+}
+.mono-tier-good {
+  color: var(--info);
+}
+.mono-tier-fair {
+  color: var(--warn);
+}
+.mono-tier-weak {
+  color: var(--bad);
+}
+
+.mono-fill-great {
+  background: var(--good);
+}
+.mono-fill-good {
+  background: var(--info);
+}
+.mono-fill-fair {
+  background: var(--warn);
+}
+.mono-fill-weak {
+  background: var(--bad);
+}
+
+/* chips (skills, topics) */
+.mono-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* small value/label stat tile */
+.mono-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.mono-stat-value {
+  font-family: var(--mono);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: #fff;
+}
+
+.mono-stat-label {
+  font-size: 12px;
+  color: var(--dim);
+}
+
+/* thin progress bar, e.g. score bars */
+.mono-bar-track {
+  position: relative;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.mono-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mono-pill,
+  .mono-card,
+  .mono-topbar-link,
+  .mono-bar-fill {
+    transition: none;
+  }
+}

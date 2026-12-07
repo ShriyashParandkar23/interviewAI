@@ -3,8 +3,23 @@ import { Link } from 'react-router-dom'
 import { fetchInterviews } from '../api/interview.js'
 import { deleteResume, downloadResume, uploadResume } from '../api/resume.js'
 import { useAuth } from '../auth/AuthContext.jsx'
+import '../mono-ui.css'
 import '../components/ResumePrompt.css'
 import './Profile.css'
+
+function BrandMark() {
+  return (
+    <svg className="mono-brand-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+      <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="1.6" />
+      <path
+        d="M7.5 10v4M12 7v10M16.5 10v4"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+    </svg>
+  )
+}
 
 const ACCEPT = '.pdf,.doc,.docx'
 const MAX_SIZE = 10 * 1024 * 1024
@@ -111,20 +126,25 @@ export default function Profile() {
   }
 
   return (
-    <div className="profile-page">
-      <header className="landing-topbar">
-        <Link to="/landing" className="brand">
-          InterviewAI
+    <div className="profile-page mono-page">
+      <header className="mono-topbar">
+        <Link to="/landing" className="mono-brand">
+          <BrandMark />
+          INTERVIEWAI
         </Link>
-        <div className="topbar-user">
-          {user && <span className="topbar-user-name">{user.name}</span>}
+        <div className="mono-topbar-user">
+          {user && <span className="mono-topbar-user-name">{user.name}</span>}
+          <Link to="/landing" className="mono-topbar-link">
+            Back to roles
+          </Link>
         </div>
       </header>
 
       <main className="profile-main">
+        <span className="mono-label">Your account</span>
         <h1>Profile</h1>
 
-        <section className="profile-card">
+        <section className="profile-card mono-card">
           <h2>Account</h2>
           <div className="profile-row">
             <span className="profile-label">Name</span>
@@ -136,7 +156,7 @@ export default function Profile() {
           </div>
         </section>
 
-        <section className="profile-card">
+        <section className="profile-card mono-card">
           <h2>Resume</h2>
 
           {user?.resume ? (
@@ -210,7 +230,7 @@ export default function Profile() {
           )}
         </section>
 
-        <section className="profile-card">
+        <section className="profile-card mono-card">
           <h2>Interview history</h2>
 
           {interviewsStatus === 'loading' && (
@@ -224,21 +244,21 @@ export default function Profile() {
           {interviewsStatus === 'ready' && (
             <>
               <div className="dashboard-stats">
-                <div className="dashboard-stat">
-                  <span className="dashboard-stat-value">{interviews.length}</span>
-                  <span className="dashboard-stat-label">Interviews</span>
+                <div className="mono-stat">
+                  <span className="mono-stat-value">{interviews.length}</span>
+                  <span className="mono-stat-label">Interviews</span>
                 </div>
-                <div className="dashboard-stat">
-                  <span className="dashboard-stat-value">
+                <div className="mono-stat">
+                  <span className="mono-stat-value">
                     {avgScore != null ? avgScore : '—'}
                   </span>
-                  <span className="dashboard-stat-label">Average score</span>
+                  <span className="mono-stat-label">Average score</span>
                 </div>
-                <div className="dashboard-stat">
-                  <span className="dashboard-stat-value">
+                <div className="mono-stat">
+                  <span className="mono-stat-value">
                     {bestScore != null ? bestScore : '—'}
                   </span>
-                  <span className="dashboard-stat-label">Best score</span>
+                  <span className="mono-stat-label">Best score</span>
                 </div>
               </div>
 
@@ -260,7 +280,15 @@ export default function Profile() {
                         </span>
                       </div>
                       <div className="dashboard-row-end">
-                        <span className={`dashboard-status status-${iv.status}`}>
+                        <span
+                          className={`mono-badge ${
+                            iv.status === 'completed'
+                              ? 'mono-badge-good'
+                              : iv.status === 'abandoned'
+                                ? 'mono-badge-warn'
+                                : 'mono-badge-neutral'
+                          }`}
+                        >
                           {statusLabel(iv.status)}
                         </span>
                         <span className="dashboard-score">
@@ -268,7 +296,7 @@ export default function Profile() {
                         </span>
                         <Link
                           to={`/interview/${iv.id}/feedback`}
-                          className="dashboard-view-link"
+                          className="mono-topbar-link dashboard-view-link"
                         >
                           View
                         </Link>

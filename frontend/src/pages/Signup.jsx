@@ -6,6 +6,26 @@ import { useAuth } from '../auth/AuthContext.jsx'
 import GoogleIcon from '../components/GoogleIcon.jsx'
 import './Login.css'
 
+function BrandMark() {
+  return (
+    <svg
+      className="login-brand-mark"
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="1.6" />
+      <path
+        d="M7.5 10v4M12 7v10M16.5 10v4"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+    </svg>
+  )
+}
+
 export default function Signup() {
   const navigate = useNavigate()
   const { login: setSession } = useAuth()
@@ -62,10 +82,16 @@ export default function Signup() {
 
   return (
     <main className="login-page">
+      <Link to="/" className="login-brand">
+        <BrandMark />
+        INTERVIEWAI
+      </Link>
+
       <div className="login-card">
         <div className="login-header">
+          <span className="login-label">Get started</span>
           <h1>Create your account</h1>
-          <p>Start practicing interviews with InterviewAI</p>
+          <p>Start practicing interviews with InterviewAI.</p>
         </div>
 
         <button
@@ -82,7 +108,7 @@ export default function Signup() {
         </button>
 
         <div className="divider">
-          <span>or sign up with email</span>
+          <span>OR SIGN UP WITH EMAIL</span>
         </div>
 
         <form className="login-form" onSubmit={handleSubmit} noValidate>
