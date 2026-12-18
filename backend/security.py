@@ -1,9 +1,23 @@
+import hashlib
+import secrets
 from datetime import datetime, timedelta, timezone
 
 import bcrypt
 import jwt
 
 from config import settings
+
+
+def generate_otp() -> str:
+    return f"{secrets.randbelow(1_000_000):06d}"
+
+
+def hash_otp(otp: str) -> str:
+    return hashlib.sha256(f"{otp}{settings.jwt_secret_key}".encode()).hexdigest()
+
+
+def verify_otp_hash(otp: str, hashed: str) -> bool:
+    return secrets.compare_digest(hash_otp(otp), hashed)
 
 
 def hash_password(password: str) -> str:

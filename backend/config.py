@@ -11,6 +11,12 @@ class Settings(BaseSettings):
 
     cors_origin: str = "http://localhost:5173"
 
+    smtp_host: str = "smtp.gmail.com"
+    smtp_port: int = 587
+    smtp_username: str = ""
+    smtp_password: str = ""
+    smtp_from_name: str = "InterviewAI"
+
     llm_api_key: str = ""
     llm_model: str = "gemini-flash-lite-latest"
     llm_base_url: str = "https://generativelanguage.googleapis.com/v1beta/openai/"

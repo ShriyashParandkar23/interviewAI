@@ -123,9 +123,9 @@ export default function Login() {
           <div className="field">
             <div className="field-label-row">
               <label htmlFor="password">Password</label>
-              <a href="#forgot-password" className="forgot-link">
+              <Link to="/forgot-password" className="forgot-link">
                 Forgot password?
-              </a>
+              </Link>
             </div>
             <div className="password-input">
               <input

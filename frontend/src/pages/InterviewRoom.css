@@ -329,33 +329,25 @@
 
 .ai-tile-orb-wrap {
   position: relative;
-  width: 110px;
-  height: 110px;
+  width: 220px;
+  height: 220px;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
 }
 
+/* Holds the WebGL orb. No background or border any more — those were there to
+   frame the old sparkle glyph and would sit as an opaque disc in front of the
+   orb's own geometry. Fills the wrap so the orb gets every pixel. */
 .ai-orb {
   position: relative;
   z-index: 2;
-  width: 84px;
-  height: 84px;
+  width: 100%;
+  height: 100%;
   border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #121212;
-  border: 1px solid rgba(255, 255, 255, 0.4);
+  display: block;
   color: #fff;
-  box-shadow: 0 0 34px -4px rgba(255, 255, 255, 0.35);
-  transition: transform 0.3s ease;
-}
-
-.ai-tile-icon {
-  width: 36px;
-  height: 36px;
 }
 
 .ai-orb-ring {
@@ -374,9 +366,10 @@
   animation: orb-pulse 1.8s ease-out infinite 0.6s;
 }
 
-.ai-tile-thinking .ai-orb {
-  animation: orb-breathe 1.3s ease-in-out infinite;
-}
+/* The thinking breathe used to be a CSS scale on the orb element. The orb now
+   animates its own geometry per state, and scaling its canvas on top of that
+   just resamples the render and fights the state target — so it is gone.
+   The `orb-breathe` keyframes went with it — nothing else referenced them. */
 
 @keyframes orb-pulse {
   0% {
@@ -389,15 +382,6 @@
   }
 }
 
-@keyframes orb-breathe {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.08);
-  }
-}
 
 .ai-tile-waveform {
   display: flex;

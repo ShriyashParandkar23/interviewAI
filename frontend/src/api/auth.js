@@ -35,6 +35,33 @@ export async function loginWithGoogle(accessToken) {
   return handleResponse(res)
 }
 
+export async function requestPasswordReset({ email }) {
+  const res = await fetch(`${API_BASE_URL}/api/auth/forgot-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email }),
+  })
+  return handleResponse(res)
+}
+
+export async function verifyResetOtp({ email, otp }) {
+  const res = await fetch(`${API_BASE_URL}/api/auth/verify-otp`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, otp }),
+  })
+  return handleResponse(res)
+}
+
+export async function resetPassword({ email, otp, newPassword }) {
+  const res = await fetch(`${API_BASE_URL}/api/auth/reset-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, otp, new_password: newPassword }),
+  })
+  return handleResponse(res)
+}
+
 export async function fetchMe(token) {
   const res = await fetch(`${API_BASE_URL}/api/auth/me`, {
     headers: { Authorization: `Bearer ${token}` },
