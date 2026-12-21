@@ -13,7 +13,7 @@ from config import settings
 from database import interviews_collection, users_collection
 from deps import get_current_user
 from job_roles_data import JOB_ROLES
-from llm import llm_client
+from llm import llm_client, llm_trace
 from models import (
     CategoryScores,
     CommunicationAnalytics,
@@ -209,7 +209,11 @@ def _clamp_score(value, fallback: int) -> int:
 
 
 async def _generate_feedback(
-    role, candidate_name: str, messages: list[dict]
+    role,
+    candidate_name: str,
+    messages: list[dict],
+    user_id: str | None = None,
+    interview_id: str | None = None,
 ) -> InterviewFeedback:
     pairs = _extract_qa_pairs(messages)
 
@@ -264,10 +268,12 @@ specific, not generically positive. If the candidate gave vague, repeated,
 or evasive answers, reflect that clearly in the scores and feedback.
 """
 
-    response = await llm_client.chat.completions.create(
-        model=settings.llm_model,
-        messages=[{"role": "user", "content": prompt.strip()}],
-    )
+    with llm_trace("interview-feedback", user_id=user_id, session_id=interview_id):
+        response = await llm_client.chat.completions.create(
+            model=settings.llm_model,
+            messages=[{"role": "user", "content": prompt.strip()}],
+            name="interview-feedback",
+        )
     raw = response.choices[0].message.content or ""
     data = _extract_json_object(raw)
 
@@ -557,15 +563,26 @@ async def respond(
     async def generate():
         full_text = ""
         try:
-            stream = await llm_client.chat.completions.create(
-                model=settings.llm_model,
-                messages=messages,
-                stream=True,
-            )
-            async for chunk in stream:
-                delta = chunk.choices[0].delta.content
-                if delta:
-                    full_text += delta
+            with llm_trace(
+                "interview-turn",
+                user_id=current_user.id,
+                session_id=payload.interview_id,
+            ):
+                stream = await llm_client.chat.completions.create(
+                    model=settings.llm_model,
+                    messages=messages,
+                    stream=True,
+                    # Report token usage on streams (sent as a final chunk with
+                    # no choices) so Langfuse can show tokens and cost.
+                    stream_options={"include_usage": True},
+                    name="interview-turn",
+                )
+                async for chunk in stream:
+                    if not chunk.choices:
+                        continue
+                    delta = chunk.choices[0].delta.content
+                    if delta:
+                        full_text += delta
             logger.info("LLM reply received (%d chars)", len(full_text))
         except Exception:
             logger.exception(
@@ -600,7 +617,11 @@ async def respond(
             transcript_messages = interview.get("messages", []) + new_messages
             try:
                 feedback = await _generate_feedback(
-                    role, current_user.name, transcript_messages
+                    role,
+                    current_user.name,
+                    transcript_messages,
+                    user_id=current_user.id,
+                    interview_id=payload.interview_id,
                 )
                 update_set["feedback"] = feedback.model_dump()
             except Exception:

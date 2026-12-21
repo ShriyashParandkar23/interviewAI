@@ -21,6 +21,12 @@ class Settings(BaseSettings):
     llm_model: str = "gemini-flash-lite-latest"
     llm_base_url: str = "https://generativelanguage.googleapis.com/v1beta/openai/"
 
+    # Optional LLM observability. Leave keys empty to disable tracing.
+    langfuse_public_key: str = ""
+    langfuse_secret_key: str = ""
+    langfuse_base_url: str = "https://cloud.langfuse.com"
+    langfuse_environment: str = "development"
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 

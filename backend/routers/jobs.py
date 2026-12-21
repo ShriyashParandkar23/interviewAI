@@ -9,7 +9,7 @@ from config import settings
 from database import users_collection
 from deps import get_current_user
 from job_roles_data import JOB_ROLES
-from llm import llm_client
+from llm import llm_client, llm_trace
 from models import JobRecommendation, UserPublic
 
 logger = logging.getLogger("interviewai.jobs")
@@ -57,15 +57,19 @@ def _parse_roles(raw: str) -> list[dict]:
     return []
 
 
-async def _generate_recommendations(resume_text: str) -> list[JobRecommendation]:
-    completion = await llm_client.chat.completions.create(
-        model=settings.llm_model,
-        messages=[
-            {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": f"Resume:\n{resume_text}"},
-        ],
-        temperature=0.4,
-    )
+async def _generate_recommendations(
+    resume_text: str, user_id: str | None = None
+) -> list[JobRecommendation]:
+    with llm_trace("job-recommendations", user_id=user_id):
+        completion = await llm_client.chat.completions.create(
+            model=settings.llm_model,
+            messages=[
+                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "user", "content": f"Resume:\n{resume_text}"},
+            ],
+            temperature=0.4,
+            name="job-recommendations",
+        )
     raw = completion.choices[0].message.content or ""
 
     recommendations = []
@@ -107,7 +111,9 @@ async def get_recommendations(current_user: UserPublic = Depends(get_current_use
         )
 
     try:
-        recommendations = await _generate_recommendations(resume_text)
+        recommendations = await _generate_recommendations(
+            resume_text, user_id=current_user.id
+        )
     except Exception:
         logger.exception("Failed to generate job recommendations")
         raise HTTPException(
