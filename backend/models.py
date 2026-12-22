@@ -164,3 +164,6 @@ class InterviewDetail(InterviewSummary):
     feedback: InterviewFeedback | None = None
     communication: CommunicationAnalytics | None = None
     target_question_count: int
+    # True while feedback for an interview ended mid-call is still being
+    # generated; the feedback page polls until it flips back to False.
+    feedback_pending: bool = False

@@ -34,12 +34,15 @@ export async function startInterview(roleId, token) {
   return handleResponse(res)
 }
 
-export async function endInterview(interviewId, token) {
+// keepalive lets the request finish even if the page is closing (tab closed,
+// browser back), so the interview still gets ended and scored server-side.
+export async function endInterview(interviewId, token, { keepalive = false } = {}) {
   const res = await fetch(
     `${API_BASE_URL}/api/interview/${interviewId}/end`,
     {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}` },
+      keepalive,
     }
   )
   return handleResponse(res)
@@ -67,6 +70,7 @@ export async function streamInterviewResponse({
   message,
   token,
   onChunk,
+  signal,
 }) {
   if (USE_STATIC_REPLY) {
     await simulateStream(STATIC_REPLY, onChunk)
@@ -86,6 +90,7 @@ export async function streamInterviewResponse({
       history,
       message,
     }),
+    signal,
   })
 
   if (!res.ok || !res.body) {

@@ -69,6 +69,15 @@ export default function InterviewRoom() {
   const processedLineCountRef = useRef(0)
   const aiBusyRef = useRef(false)
   const hasStartedRef = useRef(false)
+  // Set once the candidate hangs up (or the interview completes). Every
+  // async step checks it so a reply still in flight can't speak, update the
+  // transcript or navigate after the call is over.
+  const leftRef = useRef(false)
+  const abortRef = useRef(null)
+  // Latest values for the unmount/pagehide handlers, which outlive renders.
+  const interviewIdRef = useRef(null)
+  const tokenRef = useRef(token)
+  tokenRef.current = token
 
   const {
     stream,
@@ -113,9 +122,11 @@ export default function InterviewRoom() {
 
   async function requestAiReply(userMessage, { isIntro = false, interviewIdOverride } = {}) {
     const activeInterviewId = interviewIdOverride ?? interviewId
-    if (!token || !activeInterviewId || aiBusyRef.current) return
+    if (leftRef.current || !token || !activeInterviewId || aiBusyRef.current) return
     aiBusyRef.current = true
     setAiTyping(true)
+    const controller = new AbortController()
+    abortRef.current = controller
 
     let fullText = ''
     setTranscript((prev) => [...prev, { role: 'ai', name: 'AI', text: '' }])
@@ -138,10 +149,12 @@ export default function InterviewRoom() {
         history: historyRef.current,
         message: userMessage,
         token,
+        signal: controller.signal,
         onChunk: (chunk) => {
           fullText += chunk
         },
       })
+      if (leftRef.current) return
 
       const [replyText, control] = splitControl(fullText)
 
@@ -162,11 +175,13 @@ export default function InterviewRoom() {
         })
       })
 
-      if (control?.complete) {
+      if (control?.complete && !leftRef.current) {
+        leftRef.current = true
         setIsInterviewOver(true)
         navigate(`/interview/${activeInterviewId}/feedback`)
       }
     } catch (err) {
+      if (leftRef.current || err.name === 'AbortError') return
       setAiLine(`Sorry, something went wrong: ${err.message}`)
     } finally {
       setAiTyping(false)
@@ -183,6 +198,12 @@ export default function InterviewRoom() {
     ;(async () => {
       try {
         const { interview_id } = await startInterview(role.id, token)
+        interviewIdRef.current = interview_id
+        if (leftRef.current) {
+          // Hung up while the interview was still being created.
+          endInterview(interview_id, token, { keepalive: true }).catch(() => {})
+          return
+        }
         setInterviewId(interview_id)
         requestAiReply(
           'Please greet the candidate briefly and ask your first interview question.',
@@ -218,14 +239,48 @@ export default function InterviewRoom() {
     remainingSeconds <= 30 ? 'danger' : remainingSeconds <= 120 ? 'warn' : 'normal'
   const aiStatus = aiTyping ? 'thinking' : aiSpeaking ? 'speaking' : 'listening'
 
+  // Stop everything the call is doing and end the interview on the server,
+  // which scores the answers given so far. Safe to call more than once.
+  function leaveCall() {
+    if (leftRef.current) return
+    leftRef.current = true
+    abortRef.current?.abort()
+    window.speechSynthesis?.cancel()
+    const id = interviewIdRef.current
+    if (id && tokenRef.current) {
+      endInterview(id, tokenRef.current, { keepalive: true }).catch(() => {})
+    }
+  }
+
   function handleEnd() {
+    const id = interviewIdRef.current
+    const wasOver = leftRef.current
+    leaveCall()
     cancelSpeech()
     setIsInterviewOver(true)
-    if (interviewId && token) {
-      endInterview(interviewId, token).catch(() => {})
-    }
-    navigate('/landing')
+    // Always land on the results page once an interview exists; it shows
+    // "generating feedback" until the server has scored it.
+    if (id) navigate(`/interview/${id}/feedback`)
+    else if (!wasOver) navigate('/landing')
   }
+
+  // Leaving the room any other way (browser back, closing the tab) also
+  // ends the interview, so it never stays "in progress" in the background.
+  // The unmount check is deferred a tick: React StrictMode (dev) unmounts and
+  // immediately remounts every component once, which must not end the call.
+  const mountedRef = useRef(false)
+  useEffect(() => {
+    mountedRef.current = true
+    window.addEventListener('pagehide', leaveCall)
+    return () => {
+      mountedRef.current = false
+      window.removeEventListener('pagehide', leaveCall)
+      setTimeout(() => {
+        if (!mountedRef.current) leaveCall()
+      }, 0)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   return (
     <div className="interview-room">

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { fetchInterview } from '../api/interview.js'
+import { endInterview, fetchInterview } from '../api/interview.js'
 import { useAuth } from '../auth/AuthContext.jsx'
 import '../mono-ui.css'
 import './InterviewFeedback.css'
@@ -45,6 +45,9 @@ function statusLabel(status) {
   if (status === 'abandoned') return 'Left early'
   return 'In progress'
 }
+
+const POLL_INTERVAL_MS = 2000
+const POLL_TIMEOUT_MS = 90_000
 
 const CATEGORY_LABELS = {
   technical_knowledge: 'Technical Knowledge',
@@ -94,17 +97,38 @@ export default function InterviewFeedback() {
   useEffect(() => {
     if (!token) return
     let cancelled = false
-    fetchInterview(interviewId, token)
-      .then((data) => {
+    const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+    // Arriving straight from a call the candidate hung up, the server may
+    // still be scoring it: end it if it's somehow still open, then poll
+    // until the feedback is ready (or give up and show what there is).
+    async function load() {
+      const deadline = Date.now() + POLL_TIMEOUT_MS
+      let data = await fetchInterview(interviewId, token)
+      if (data.status === 'in_progress') {
+        await endInterview(interviewId, token).catch(() => {})
+        data = await fetchInterview(interviewId, token)
+      }
+      while (
+        !cancelled &&
+        (data.status === 'in_progress' || data.feedback_pending) &&
+        Date.now() < deadline
+      ) {
+        setStatus('generating')
+        await sleep(POLL_INTERVAL_MS)
         if (cancelled) return
-        setInterview(data)
-        setStatus('ready')
-      })
-      .catch((err) => {
-        if (cancelled) return
-        setError(err.message)
-        setStatus('error')
-      })
+        data = await fetchInterview(interviewId, token)
+      }
+      if (cancelled) return
+      setInterview(data)
+      setStatus('ready')
+    }
+
+    load().catch((err) => {
+      if (cancelled) return
+      setError(err.message)
+      setStatus('error')
+    })
     return () => {
       cancelled = true
     }
@@ -136,6 +160,9 @@ export default function InterviewFeedback() {
 
       <main className="feedback-main">
         {status === 'loading' && <p className="feedback-status">Loading feedback…</p>}
+        {status === 'generating' && (
+          <p className="feedback-status">Generating your feedback… this takes a few seconds.</p>
+        )}
 
         {status === 'error' && (
           <p className="feedback-status feedback-status-error">{error}</p>

@@ -119,6 +119,22 @@ INTERVIEW FLOW:
   them to introduce themselves.
 - After that, ask about {QUESTION_TARGET} more questions total, one per
   message, covering a mix of the categories above.
+
+STAYING ON TRACK (non-serious candidates):
+- If the candidate's reply is clearly NOT a genuine attempt at the
+  interview — joking around, trolling, timepass, random chatter, nonsense,
+  or deliberately unrelated replies — do not play along.
+- The first time it happens: in one short sentence, politely remind them
+  this is an interview, then repeat or rephrase your question.
+- If it happens again at any later point: end the interview immediately.
+  Reply with one or two sentences only — thank them for their time and
+  say the interview is over. Do NOT ask another question and do NOT ask
+  whether they have any questions for you. End your reply with the exact
+  literal token {COMPLETE_TOKEN} alone on its own final line. Never mention
+  this token to the candidate.
+- Weak, short, nervous, wrong or "I don't know" answers are genuine
+  attempts — never end the interview for those. Speech-to-text can also
+  garble words; an on-topic answer with odd wording is still genuine.
 """
 
     if resume_text:
@@ -425,6 +441,7 @@ def _to_detail(doc: dict) -> InterviewDetail:
             CommunicationAnalytics(**communication_doc) if communication_doc else None
         ),
         target_question_count=QUESTION_TARGET,
+        feedback_pending=bool(doc.get("feedback_pending")),
     )
 
 
@@ -489,20 +506,75 @@ async def get_interview(
     return _to_detail(doc)
 
 
+async def _build_results(
+    role, candidate_name: str, messages: list[dict], user_id: str, interview_id: str
+) -> dict:
+    """Feedback + communication analytics for a finished interview, as a
+    Mongo $set fragment. Each part is best-effort: a failure is logged and
+    that part is simply left out."""
+    results: dict = {}
+    try:
+        feedback = await _generate_feedback(
+            role,
+            candidate_name,
+            messages,
+            user_id=user_id,
+            interview_id=interview_id,
+        )
+        results["feedback"] = feedback.model_dump()
+    except Exception:
+        logger.exception("Feedback generation failed for interview=%s", interview_id)
+    try:
+        communication = _compute_communication_analytics(messages)
+        results["communication"] = communication.model_dump()
+    except Exception:
+        logger.exception(
+            "Communication analytics failed for interview=%s", interview_id
+        )
+    return results
+
+
 @router.post("/{interview_id}/end", response_model=InterviewSummary)
 async def end_interview(
     interview_id: str,
     current_user: UserPublic = Depends(get_current_user),
 ):
+    """The candidate hung up. Close the interview and, if they answered at
+    least one question, score what they did answer.
+
+    The status flip is atomic (matched on status == in_progress), so if this
+    races with another /end call or with /respond finishing the interview,
+    exactly one of them finalizes it.
+    """
     doc = await _get_owned_interview(interview_id, current_user.id)
-    if doc["status"] == "in_progress":
+    has_answers = bool(_extract_qa_pairs(doc.get("messages", [])))
+    claimed = await interviews_collection.find_one_and_update(
+        {"_id": doc["_id"], "status": "in_progress"},
+        {
+            "$set": {
+                "status": "abandoned",
+                "ended_at": datetime.utcnow(),
+                "feedback_pending": has_answers,
+            }
+        },
+    )
+    if claimed and has_answers:
+        logger.info("Interview ended by candidate, scoring: id=%s", interview_id)
+        role = _get_role(claimed["role_id"])
+        results = await _build_results(
+            role,
+            current_user.name,
+            claimed.get("messages", []),
+            current_user.id,
+            interview_id,
+        )
         await interviews_collection.update_one(
             {"_id": doc["_id"]},
-            {"$set": {"status": "abandoned", "ended_at": datetime.utcnow()}},
+            {"$set": {**results, "feedback_pending": False}},
         )
-        # Re-fetch so started_at/ended_at are both the naive UTC datetimes
-        # Mongo round-trips, rather than mixing in a fresh value here.
-        doc = await interviews_collection.find_one({"_id": doc["_id"]})
+    # Re-fetch so started_at/ended_at are both the naive UTC datetimes
+    # Mongo round-trips, rather than mixing in a fresh value here.
+    doc = await interviews_collection.find_one({"_id": doc["_id"]})
     return _to_summary(doc)
 
 
@@ -615,38 +687,34 @@ async def respond(
 
         if completed:
             transcript_messages = interview.get("messages", []) + new_messages
-            try:
-                feedback = await _generate_feedback(
+            update_set.update(
+                await _build_results(
                     role,
                     current_user.name,
                     transcript_messages,
-                    user_id=current_user.id,
-                    interview_id=payload.interview_id,
-                )
-                update_set["feedback"] = feedback.model_dump()
-            except Exception:
-                logger.exception(
-                    "Feedback generation failed for interview=%s",
+                    current_user.id,
                     payload.interview_id,
                 )
-            try:
-                communication = _compute_communication_analytics(transcript_messages)
-                update_set["communication"] = communication.model_dump()
-            except Exception:
-                logger.exception(
-                    "Communication analytics failed for interview=%s",
-                    payload.interview_id,
-                )
+            )
             update_set["status"] = "completed"
             update_set["ended_at"] = now
 
-        await interviews_collection.update_one(
-            {"_id": interview["_id"]},
+        # Only save if the interview is still live: if the candidate hung up
+        # while this reply was being generated, /end has already closed and
+        # scored it, and this late turn must not reopen or overwrite that.
+        saved = await interviews_collection.update_one(
+            {"_id": interview["_id"], "status": "in_progress"},
             {
                 "$push": {"messages": {"$each": new_messages}},
                 "$set": update_set,
             },
         )
+        if saved.matched_count == 0:
+            logger.info(
+                "Interview %s ended during this reply; discarding it",
+                payload.interview_id,
+            )
+            completed = True
 
         control = json.dumps(
             {"complete": completed, "interview_id": str(interview["_id"])}
