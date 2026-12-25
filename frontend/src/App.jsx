@@ -10,10 +10,14 @@ import Profile from './pages/Profile.jsx'
 import InterviewRoom from './pages/InterviewRoom.jsx'
 import InterviewFeedback from './pages/InterviewFeedback.jsx'
 
+// Vite's base path: '/' normally, '/projects/interview-ai/' in the portfolio build.
+// The trailing slash is removed so the bare '/projects/interview-ai' URL matches too.
+const basename = import.meta.env.BASE_URL.replace(/\/$/, '') || '/'
+
 function App() {
   return (
     <AuthProvider>
-      <BrowserRouter>
+      <BrowserRouter basename={basename}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/login" element={<Login />} />

@@ -9,6 +9,7 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     jwt_expires_minutes: int = 60 * 24 * 7
 
+    # One origin, or several separated by commas.
     cors_origin: str = "http://localhost:5173"
 
     smtp_host: str = "smtp.gmail.com"
@@ -28,6 +29,10 @@ class Settings(BaseSettings):
     langfuse_environment: str = "development"
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    @property
+    def cors_origins(self) -> list[str]:
+        return [o.strip() for o in self.cors_origin.split(",") if o.strip()]
 
 
 settings = Settings()

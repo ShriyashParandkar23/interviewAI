@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:portfolio": "vite build --base=/projects/interview-ai/ --outDir=dist/projects/interview-ai",
     "lint": "oxlint",
     "preview": "vite preview"
   },
